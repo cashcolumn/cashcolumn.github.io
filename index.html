@@ -16,9 +16,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashColumn">
   <meta name="theme-color" content="#E6E4FA">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=cff0895-20261224085623">
-  <link rel="icon" type="image/png" href="favicon.png?v=cff0895-20261224085623"/>
-  <link rel="manifest" href="manifest.json?v=cff0895-20261224085623">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=13b439d-20261224111017">
+  <link rel="icon" type="image/png" href="favicon.png?v=13b439d-20261224111017"/>
+  <link rel="manifest" href="manifest.json?v=13b439d-20261224111017">
 
   <title>CashColumn</title>
   <style>html,body{margin:0;min-height:100%;background:#E6E4FA linear-gradient(135deg,#DCE8FF,#F1E6FF,#FFE8DC) fixed}
@@ -219,7 +219,7 @@
       var seenKey = 'cc_seen_build', seen = null;
       try { seen = localStorage.getItem(seenKey); } catch (e) {}
       var justUpdated = /[?&]v=/.test(location.search) ||
-        (!!seen && seen !== 'cff0895-20261224085623' && 'cff0895-20261224085623'.indexOf('__') !== 0);
+        (!!seen && seen !== '13b439d-20261224111017' && '13b439d-20261224111017'.indexOf('__') !== 0);
       // Nach einem Update: ein zufälliger Spruch, darunter klein, warum es
       // dauert. Dauert es länger als 3 s, kommt einmal weich ein neuer.
       if (justUpdated) {
@@ -235,9 +235,22 @@
           'Kleingeld wandert unters Kopfkissen …',
           'Rabattmarken werden geklebt …'
         ];
+        // Sprache der App vom letzten Start; eigene englische Sprüche.
+        var en = false;
+        try { en = 'public' !== 'public' && JSON.parse(localStorage.getItem('cc_boot') || '{}').lang === 'en'; } catch (e) {}
+        if (en) says = [
+          'Counting coins …',
+          'Shaking the piggy bank …',
+          'Ironing receipts …',
+          'Looking behind the sofa cushions …',
+          'The penny is about to drop …',
+          'Polishing pennies …',
+          'Stacking small change …',
+          'Checking all the coat pockets …'
+        ];
         var i = Math.floor(Math.random() * says.length);
         // Testversion: gleich die neue Nummer (Alex, 3.12), Public: verständlich.
-        var ver = '3.14.1';
+        var ver = '3.15.0';
         var why = ver.indexOf('__') === 0 ? 'Neue Version'
           : 'public' === 'public' ? 'Neue Version · v' + ver : 'beta-v' + ver;
         msg.innerHTML = '<span class="say"></span><span class="why"></span>';
@@ -269,7 +282,7 @@
         if (left > 0) { setTimeout(hide, left); return; }
         hidden = true;
         // Diese Version ist jetzt wirklich zu sehen: gemerkt.
-        try { localStorage.setItem(seenKey, 'cff0895-20261224085623'); } catch (e) {}
+        try { localStorage.setItem(seenKey, '13b439d-20261224111017'); } catch (e) {}
         sp.classList.add('cc-out');
         setTimeout(function () { sp.remove(); }, 250);
       }
@@ -279,7 +292,7 @@
       // Nach dem Update-Neuladen nicht nochmal verstecken: sofort zeigen.
       var waited = setTimeout(go, justUpdated ? 0 : 450);
       try {
-        var mine = 'cff0895-20261224085623';
+        var mine = '13b439d-20261224111017';
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
@@ -303,7 +316,7 @@
     // laden: Die Icon-Schriften werden beim Bauen gekürzt; ein alter Stand
     // aus dem Cache zeigt neue Icons sonst unsichtbar.
     (function () {
-      var v = 'cff0895-20261224085623', f = window.fetch;
+      var v = '13b439d-20261224111017', f = window.fetch;
       if (!f || v.indexOf('__') === 0) return;
       window.fetch = function (u, o) {
         try {
@@ -362,7 +375,7 @@
         began = Date.now();
         var me = new Rec();
         rec = me;
-        me.lang = 'de-DE';
+        me.lang = window.ccSpeech.lang;
         me.interimResults = true;
         me.continuous = true;
         note('begin #' + restarts);
@@ -442,7 +455,7 @@
         function end(r) { if (fin) return; fin = true; try { p.abort(); } catch (e) {} done(r); }
         try {
           p = new Rec();
-          p.lang = 'de-DE';
+          p.lang = window.ccSpeech.lang;
           p.interimResults = true;
           p.continuous = true;
           p.onstart = function () { ok = true; setTimeout(function () { end('ok'); }, 300); };
@@ -458,6 +471,7 @@
         setTimeout(function () { end(ok ? 'ok' : 'timeout'); }, 25000);
       }
       window.ccSpeech = {
+        lang: 'de-DE', // setzt die App
         supported: function () { return !!Rec; },
         standalone: function () { return !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); },
         prime: function (done) {
@@ -616,7 +630,7 @@
       };
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=cff0895-20261224085623" async></script>
+  <script src="flutter_bootstrap.js?v=13b439d-20261224111017" async></script>
   <script>
     // iOS Safari scrollt beim Fokus eines Felds manchmal die ganze Seite
     // nach oben. Flutter hebt die Eingabe selbst über die Tastatur, also
