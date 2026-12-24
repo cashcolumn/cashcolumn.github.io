@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <!-- Wird beim Bauen durch --base-href ersetzt. -->
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="CashColumn: Ausgaben und Einnahmen blitzschnell erfassen. Deine Daten bleiben auf deinem Gerät.">
+
+  <!-- Als App zum Home-Bildschirm hinzufügen (iPhone und Android) -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- Inhalt (Farbverlauf) läuft hinter Uhr und Statusleiste -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CashColumn">
+  <meta name="theme-color" content="#E6E4FA">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=cff0895-20261224085623">
+  <link rel="icon" type="image/png" href="favicon.png?v=cff0895-20261224085623"/>
+  <link rel="manifest" href="manifest.json?v=cff0895-20261224085623">
+
+  <title>CashColumn</title>
+  <style>html,body{margin:0;min-height:100%;background:#E6E4FA linear-gradient(135deg,#DCE8FF,#F1E6FF,#FFE8DC) fixed}
+  /* iPhone-Web-App (Home-Bildschirm, Statusleiste durchsichtig): iOS startet
+     die App eine Statusleiste zu kurz, unten bleibt ein Balken. Mit 100vh als
+     Höhe wächst iOS die App kurz nach dem Start auf den ganzen Bildschirm.
+     Siehe github.com/LivingSparks10/ios-pwa-status-bar-gap */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    html, body { height: 100vh; }
+  }
+</style>
+  <style>
+    /* Startbildschirm: das App-Icon passend zum Theme steht ruhig da.
+       Verschwindet, sobald Flutter das erste Bild zeigt, verlängert also nie. */
+    #cc-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;background:inherit;
+      transition:opacity .18s ease-out}
+    #cc-splash.cc-out{opacity:0;pointer-events:none}
+    /* Wartet kurz, ob ein Update ansteht; sonst erschiene er doppelt. */
+    #cc-splash.cc-wait{visibility:hidden}
+    #cc-splash.cc-wait *{animation-play-state:paused}
+    #cc-splash .ico svg{display:block;width:120px;height:120px;border-radius:27px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+    #cc-splash .name{margin-top:14px;font:600 22px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      letter-spacing:.2px}
+    @keyframes cc-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+    /* Ladepille: erscheint erst nach 0,3 s (schneller Start = kein Flackern).
+       Nur transform/opacity, läuft so auch weiter, während die App startet. */
+    #cc-splash .load{position:relative;margin-top:30px;width:132px;height:8px;border-radius:4px;
+      overflow:hidden;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+      opacity:0;animation:cc-fade .4s .3s ease-out both}
+    #cc-splash .load::after{content:"";position:absolute;top:0;bottom:0;left:0;width:56px;border-radius:4px;
+      background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));
+      transform:translateX(-60px);animation:cc-shine 1.5s .3s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
+    #cc-splash.light .load{background:rgba(0,0,0,.06);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+    #cc-splash.light .load::after{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0))}
+    #cc-splash .msg{margin-top:12px;min-height:32px;text-align:center;font:500 13px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      opacity:0;animation:cc-fade .4s .3s ease-out both}
+    #cc-splash .msg .say{display:block;transition:opacity .25s}
+    #cc-splash .msg .why{display:block;margin-top:3px;font-size:11px;opacity:.7}
+    @keyframes cc-shine{from{transform:translateX(-60px)}to{transform:translateX(140px)}}
+  </style>
+  <script>
+    // Theme vom letzten Start (schreibt die App selbst), damit sofort die
+    // richtige Farbe da ist: kein heller Blitz bei Glass Dark.
+    (function () {
+      var b = null;
+      try { b = JSON.parse(localStorage.getItem('cc_boot') || 'null'); } catch (e) {}
+      var dark = false, bg = ['#DCE8FF', '#F1E6FF', '#FFE8DC'];
+      if (!b) {
+        // Noch nichts gespeichert: wie das iPhone, Glass oder Glass Dark.
+        dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) bg = ['#0D1224', '#15122B', '#1C0F22'];
+      } else {
+        if (b.auto) {
+          dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+          bg = dark ? b.dark : b.light;
+        } else { bg = b.cur; dark = !!b.curDark; }
+      }
+      var de = document.documentElement;
+      var css = bg[0] + ' linear-gradient(135deg,' + bg.join(',') + ') fixed';
+      window.ccBoot = { dark: dark, bg: css };
+      de.style.background = css;
+      // Auch body, sonst deckt der helle Standard-Verlauf das dunkle Theme zu.
+      var st = document.createElement('style');
+      st.textContent = 'html,body{background:' + css + ' !important}';
+      document.head.appendChild(st);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', bg[0]);
+    })();
+  </script>
+  <script>
+    // Abstand für Uhr/Statusleiste und Home-Balken (Vollbild auf dem iPhone).
+    (function () {
+      var probe;
+      window.ccSafeInsets = function () {
+        if (!document.body) return [0, 0];
+        if (!probe) {
+          probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+            'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+          document.body.appendChild(probe);
+        }
+        var cs = getComputedStyle(probe);
+        return [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0];
+      };
+    })();
+    // iPhone: Haptik gibt es nur, wenn der Finger wirklich einen Schalter
+    // trifft (Programm-Klicks blockiert iOS). Darum liegt über dem Ziffernfeld
+    // ein unsichtbares Label mit verstecktem Switch. Der Tipp geht trotzdem
+    // an Flutter weiter (das Ereignis steigt bis zur App auf).
+    (function () {
+      var zones = {};
+      var ios = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      window.ccHapticZone = function (key, x, y, w, h) {
+        if (!ios) return;
+        var z = zones[key];
+        if (!w || !h) {
+          if (z) { z.remove(); delete zones[key]; }
+          return;
+        }
+        if (!z) {
+          var host = document.querySelector('flutter-view') || document.body;
+          z = document.createElement('label');
+          z.setAttribute('aria-hidden', 'true');
+          z.style.cssText = 'position:fixed;z-index:2;touch-action:none;-webkit-tap-highlight-color:transparent;' +
+            '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
+          var input = document.createElement('input');
+          input.type = 'checkbox';
+          input.setAttribute('switch', '');
+          input.tabIndex = -1;
+          input.style.cssText = 'position:absolute;width:1px;height:1px;visibility:hidden;margin:0';
+          z.appendChild(input);
+          host.appendChild(z);
+          zones[key] = z;
+        }
+        z.style.left = x + 'px';
+        z.style.top = y + 'px';
+        z.style.width = w + 'px';
+        z.style.height = h + 'px';
+      };
+    })();
+    // Leichtes Haptik-Feedback in der Web-App (von Dart aus aufgerufen).
+    // Android: navigator.vibrate. iPhone (ab iOS 18): Antippen eines versteckten
+    // Switch-Schalters löst die System-Haptik aus.
+    (function () {
+      var label, input;
+      // level 0 = Rad-Tick, 1 = Ziffer, 2 = Speichern/Bestätigen
+      function tick() {
+        var prev = document.activeElement;
+        label.click();
+        if (prev && prev !== document.activeElement && prev.focus) prev.focus({ preventScroll: true });
+      }
+      window.ccHaptic = function (level) {
+        try {
+          level = level | 0;
+          if (typeof navigator.vibrate === 'function' && !/iP(hone|ad|od)/.test(navigator.userAgent)) {
+            navigator.vibrate(level >= 2 ? [18, 40, 18] : level === 1 ? 12 : 6);
+            return;
+          }
+          if (!label) {
+            input = document.createElement('input');
+            input.type = 'checkbox';
+            input.setAttribute('switch', '');
+            input.id = 'cc-haptic';
+            input.tabIndex = -1;
+            // Unsichtbar heißt auch: nicht fokussierbar. Sonst nähme der Klick
+            // der App bei jedem Tick den Fokus weg, und beim Zurückgeben
+            // könnte ein Textfeld ihn bekommen (Tastatur blitzt auf).
+            input.style.visibility = 'hidden';
+            label = document.createElement('label');
+            label.htmlFor = 'cc-haptic';
+            var box = document.createElement('div');
+            box.setAttribute('aria-hidden', 'true');
+            box.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
+            box.appendChild(input);
+            box.appendChild(label);
+            document.body.appendChild(box);
+          }
+          // iPhone kennt nur eine Stufe: Bestätigen bekommt einen Doppel-Tick.
+          tick();
+          if (level >= 2) setTimeout(tick, 90);
+        } catch (e) {}
+      };
+    })();
+  </script>
+</head>
+<body>
+  <div id="cc-splash" class="cc-wait" aria-hidden="true">
+    <div class="ico"></div>
+    <div class="name">CashColumn</div>
+    <div class="load"></div>
+    <div class="msg"></div>
+  </div>
+  <script>
+    (function () {
+      var sp = document.getElementById('cc-splash');
+      // Das App-Icon passend zum Theme oder das selbst gewählte (die App
+      // schreibt es beim letzten Start auf). Beim ersten Mal wie Glass.
+      var icons = {"abendrot": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"babendrot\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A1B4A\"/><stop offset=\".55\" stop-color=\"#A33A4E\"/><stop offset=\"1\" stop-color=\"#F09A6A\"/></linearGradient><linearGradient id=\"cabendrot\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFE3A6\"/><stop offset=\"1\" stop-color=\"#FFC073\"/></linearGradient><radialGradient id=\"gabendrot\"><stop offset=\"0\" stop-color=\"#FFD08A\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#FFD08A\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kabendrot\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#babendrot)\"/><g transform=\"translate(0 0)\"><circle cx=\"250\" cy=\"125\" r=\"165\" fill=\"url(#gabendrot)\"/><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#6B2C57\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#C98AA6\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#AE6C90\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#93527A\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#793D65\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#F6B283\"/><g clip-path=\"url(#kabendrot)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cabendrot)\"/></g></g></svg>", "candy": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bcandy\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFD3E7\"/><stop offset=\".55\" stop-color=\"#E9D8FF\"/><stop offset=\"1\" stop-color=\"#CBE4FF\"/></linearGradient><linearGradient id=\"ccandy\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#EC8A3A\"/><stop offset=\"1\" stop-color=\"#FFC45E\"/></linearGradient><radialGradient id=\"gcandy\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kcandy\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bcandy)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#C94587\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#F06AA8\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#D67BC8\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#AE8BE0\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#8AA0EE\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#FFF3FA\"/><g clip-path=\"url(#kcandy)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#ccandy)\"/></g></g></svg>", "karamell": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bkaramell\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFF3CF\"/><stop offset=\".55\" stop-color=\"#F8DD98\"/><stop offset=\"1\" stop-color=\"#EFC36C\"/></linearGradient><linearGradient id=\"ckaramell\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E2873A\"/><stop offset=\"1\" stop-color=\"#BF5F1C\"/></linearGradient><radialGradient id=\"gkaramell\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kkaramell\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bkaramell)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#3B2317\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#7A5038\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#6B442F\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#5C3927\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#4D2F20\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#FFF0C8\"/><g clip-path=\"url(#kkaramell)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#ckaramell)\"/></g></g></svg>", "lagune": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"blagune\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#0E5E6C\"/><stop offset=\".55\" stop-color=\"#12808A\"/><stop offset=\"1\" stop-color=\"#4DBDB6\"/></linearGradient><linearGradient id=\"clagune\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFE08A\"/><stop offset=\"1\" stop-color=\"#F2BD56\"/></linearGradient><radialGradient id=\"glagune\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"klagune\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#blagune)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#8AD3CF\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#FFFFFF\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#E3F7F5\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#C5EDEA\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#A6E1DD\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#0F5F6B\"/><g clip-path=\"url(#klagune)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#clagune)\"/></g></g></svg>", "nacht": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bnacht\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#182456\"/><stop offset=\".55\" stop-color=\"#15122B\"/><stop offset=\"1\" stop-color=\"#2E1230\"/></linearGradient><linearGradient id=\"cnacht\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F9C46C\"/><stop offset=\"1\" stop-color=\"#EBA23F\"/></linearGradient><radialGradient id=\"gnacht\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"knacht\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bnacht)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#555C8C\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#FFFFFF\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#E3E5F2\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#C3C7DE\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#A2A7C6\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#12132B\"/><g clip-path=\"url(#knacht)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cnacht)\"/></g></g></svg>", "petrol": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bpetrol\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1E86A8\"/><stop offset=\".55\" stop-color=\"#14688A\"/><stop offset=\"1\" stop-color=\"#0E4A66\"/></linearGradient><linearGradient id=\"cpetrol\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFDA6B\"/><stop offset=\"1\" stop-color=\"#F5BD3D\"/></linearGradient><radialGradient id=\"gpetrol\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kpetrol\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bpetrol)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#0B3A52\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#FFFFFF\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#E4F1F6\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#C6E0EA\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#A8CFDD\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#FFFFFF\"/><g clip-path=\"url(#kpetrol)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cpetrol)\"/></g></g></svg>", "schwarz": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bschwarz\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2A2A2C\"/><stop offset=\".55\" stop-color=\"#111112\"/><stop offset=\"1\" stop-color=\"#000000\"/></linearGradient><linearGradient id=\"cschwarz\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F5AE7E\"/><stop offset=\"1\" stop-color=\"#E0834D\"/></linearGradient><radialGradient id=\"gschwarz\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kschwarz\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bschwarz)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#47474C\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#DDDDE0\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#C3C3C7\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#A9A9AE\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#929297\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#0C0C0D\"/><g clip-path=\"url(#kschwarz)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cschwarz)\"/></g></g></svg>", "spross": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bspross\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E9F0DC\"/><stop offset=\".55\" stop-color=\"#CFE0C4\"/><stop offset=\"1\" stop-color=\"#A9C8A2\"/></linearGradient><linearGradient id=\"cspross\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9932A\"/><stop offset=\"1\" stop-color=\"#F2C654\"/></linearGradient><radialGradient id=\"gspross\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kspross\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bspross)\"/><g transform=\"translate(0 24)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#1F4730\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#4B8A5C\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#3F7A50\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#346A45\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#2A5A3A\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#EAF1DF\"/><g clip-path=\"url(#kspross)\"><path d=\"M250 160C250 120 250 100 250 84\" stroke=\"#2A5A3A\" stroke-width=\"9\" fill=\"none\" stroke-linecap=\"round\"/></g><path d=\"M250 92C205 96 172 74 164 36C210 32 246 54 250 92Z\" fill=\"#4B8A5C\"/><path d=\"M250 80C252 42 284 18 330 22C326 60 296 84 250 80Z\" fill=\"#63A56F\"/><g clip-path=\"url(#kspross)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cspross)\"/></g></g></svg>", "weiss": "<svg role=\"img\" aria-label=\"CashColumn\" viewBox=\"0 0 500 500\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"bweiss\" x1=\"0\" y1=\"0\" x2=\".35\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\".55\" stop-color=\"#F1F1F3\"/><stop offset=\"1\" stop-color=\"#DCDDE2\"/></linearGradient><linearGradient id=\"cweiss\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DB8650\"/><stop offset=\"1\" stop-color=\"#B85A26\"/></linearGradient><radialGradient id=\"gweiss\"><stop offset=\"0\" stop-color=\"undefined\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"undefined\" stop-opacity=\"0\"/></radialGradient><clipPath id=\"kweiss\"><rect width=\"500\" height=\"160\"/></clipPath></defs><rect width=\"500\" height=\"500\" fill=\"url(#bweiss)\"/><g transform=\"translate(0 0)\"><ellipse cx=\"250\" cy=\"152\" rx=\"155\" ry=\"40\" fill=\"#24252A\"/><path d=\"M95 162A155 40 0 0 0 405 162V208A155 40 0 0 1 95 208Z\" fill=\"#3A3B42\"/><path d=\"M95 219.5A155 40 0 0 0 405 219.5V265.5A155 40 0 0 1 95 265.5Z\" fill=\"#50515A\"/><path d=\"M95 277A155 40 0 0 0 405 277V323A155 40 0 0 1 95 323Z\" fill=\"#696A74\"/><path d=\"M95 334.5A155 40 0 0 0 405 334.5V380.5A155 40 0 0 1 95 380.5Z\" fill=\"#858690\"/><rect x=\"177\" y=\"143\" width=\"145\" height=\"17\" rx=\"8.5\" fill=\"#F7F7F8\"/><g clip-path=\"url(#kweiss)\"><circle class=\"coin\" cx=\"250\" cy=\"130\" r=\"50.5\" fill=\"url(#cweiss)\"/></g></g></svg>"};
+      var pick = window.ccBoot && !window.ccBoot.dark ? 'petrol' : 'nacht';
+      try { var bj = JSON.parse(localStorage.getItem('cc_boot') || '{}');
+        var want = bj.auto ? (window.ccBoot && window.ccBoot.dark ? bj.iconDark : bj.iconLight) : null;
+        want = want || bj.icon;
+        if (want && icons[want]) pick = want;
+      } catch (e) {}
+      sp.querySelector('.ico').innerHTML = icons[pick];
+      var dark = window.ccBoot && window.ccBoot.dark;
+      var fg = dark ? '#F4F5FA' : '#1C1C1E';
+      sp.querySelector('.name').style.color = fg;
+      if (!dark) sp.classList.add('light');
+      var msg = sp.querySelector('.msg');
+      msg.style.color = dark ? 'rgba(244,245,250,.6)' : 'rgba(28,28,30,.55)';
+      // Gerade wegen eines Updates neu geladen: sagen, warum es dauert.
+      // Zwei Wege: Neuladen mit ?v= (alter Stand erkannt) oder Safari hat
+      // gleich die neue Seite geholt. Dann fehlt ?v=, aber die zuletzt
+      // gesehene Version auf dem Gerät ist eine andere.
+      var seenKey = 'cc_seen_build', seen = null;
+      try { seen = localStorage.getItem(seenKey); } catch (e) {}
+      var justUpdated = /[?&]v=/.test(location.search) ||
+        (!!seen && seen !== 'cff0895-20261224085623' && 'cff0895-20261224085623'.indexOf('__') !== 0);
+      // Nach einem Update: ein zufälliger Spruch, darunter klein, warum es
+      // dauert. Dauert es länger als 3 s, kommt einmal weich ein neuer.
+      if (justUpdated) {
+        var says = [
+          'Münzen werden gezählt …',
+          'Sparschwein wird geknackt …',
+          'Belege werden gebügelt …',
+          'Pfandbons werden abgeheftet …',
+          'Bargeld wird gehortet …',
+          'Groschen fällt gleich …',
+          'Taler werden poliert …',
+          'Sofaritzen werden nach Münzen durchsucht …',
+          'Kleingeld wandert unters Kopfkissen …',
+          'Rabattmarken werden geklebt …'
+        ];
+        var i = Math.floor(Math.random() * says.length);
+        // Testversion: gleich die neue Nummer (Alex, 3.12), Public: verständlich.
+        var ver = '3.14.1';
+        var why = ver.indexOf('__') === 0 ? 'Neue Version'
+          : 'public' === 'public' ? 'Neue Version · v' + ver : 'beta-v' + ver;
+        msg.innerHTML = '<span class="say"></span><span class="why"></span>';
+        msg.querySelector('.why').textContent = why;
+        var say = msg.querySelector('.say');
+        say.textContent = says[i];
+        // Gleich da statt verzögert eingeblendet, sonst sieht man den Spruch
+        // bei schnellem Laden kaum.
+        msg.style.animation = 'cc-fade .25s ease-out both';
+        setTimeout(function () {
+          say.style.opacity = '0';
+          setTimeout(function () {
+            say.textContent = says[(i + 1 + Math.floor(Math.random() * (says.length - 1))) % says.length];
+            say.style.opacity = '1';
+          }, 250);
+        }, 3000);
+      }
+      // Deckend in der Farbe des Themes und über der App: Flutter zeichnet
+      // sonst schon darüber, und der Spruch nach einem Update war weg.
+      sp.style.background = (window.ccBoot && window.ccBoot.bg) || 'transparent';
+      // Nach einem Update bleibt der Spruch mindestens so lange stehen,
+      // dass man ihn lesen kann (die App lädt oft schneller).
+      var shownAt = Date.now();
+      var minShow = justUpdated ? 2200 : 0;
+      var hidden = false;
+      function hide() {
+        if (hidden) return;
+        var left = minShow - (Date.now() - shownAt);
+        if (left > 0) { setTimeout(hide, left); return; }
+        hidden = true;
+        // Diese Version ist jetzt wirklich zu sehen: gemerkt.
+        try { localStorage.setItem(seenKey, 'cff0895-20261224085623'); } catch (e) {}
+        sp.classList.add('cc-out');
+        setTimeout(function () { sp.remove(); }, 250);
+      }
+      // Erst prüfen, ob es einen neueren Stand gibt. Wenn ja, sofort neu
+      // laden, bevor etwas zu sehen ist (nur EIN Startbildschirm).
+      var go = function () { sp.classList.remove('cc-wait'); };
+      // Nach dem Update-Neuladen nicht nochmal verstecken: sofort zeigen.
+      var waited = setTimeout(go, justUpdated ? 0 : 450);
+      try {
+        var mine = 'cff0895-20261224085623';
+        fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) {
+            var key = 'cashcolumn_reloaded_for';
+            if (j && j.build && j.build !== mine && sessionStorage.getItem(key) !== j.build) {
+              sessionStorage.setItem(key, j.build);
+              location.replace(location.pathname + '?v=' + j.build);
+              return;
+            }
+            clearTimeout(waited); go();
+          })
+          .catch(function () { clearTimeout(waited); go(); });
+      } catch (e) { go(); }
+      // Sobald Flutter das erste Bild zeigt, sofort ausblenden.
+      window.addEventListener('flutter-first-frame', hide, { once: true });
+      setTimeout(hide, 8000); // Notfall, falls das Ereignis ausbleibt
+    })();
+  </script>
+  <script>
+    // Alle App-Dateien (Schriften, Icon-Schriften, Manifeste) mit Version
+    // laden: Die Icon-Schriften werden beim Bauen gekürzt; ein alter Stand
+    // aus dem Cache zeigt neue Icons sonst unsichtbar.
+    (function () {
+      var v = 'cff0895-20261224085623', f = window.fetch;
+      if (!f || v.indexOf('__') === 0) return;
+      window.fetch = function (u, o) {
+        try {
+          if (typeof u === 'string' || u instanceof URL) {
+            var s = String(u);
+            if (/(^|\/)(assets|fonts)\//.test(s) && !/[?&]v=/.test(s) &&
+                (s.indexOf('http') !== 0 || s.indexOf(location.origin) === 0)) {
+              u = s + (s.indexOf('?') < 0 ? '?' : '&') + 'v=' + v;
+            }
+          }
+        } catch (e) {}
+        return f.call(this, u, o);
+      };
+    })();
+  </script>
+  <!-- ?v=… sorgt dafür, dass nach einem Update kein alter Stand aus dem Cache lädt. -->
+  <script>
+    // Spracherkennung im Browser (Safari/Chrome: webkitSpeechRecognition).
+    // Nur Testmodus der Web-App: Safari schickt den Ton dafür an Apple.
+    // In der echten App läuft die Erkennung auf dem Gerät.
+    (function () {
+      var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      // Text = abgeschlossene Durchgänge (finals) + aktueller Durchgang
+      // (session). Der Durchgang wird bei jedem Ergebnis aus der GANZEN
+      // Ergebnisliste neu gebaut, nie angehängt: iOS liefert dieselben
+      // Endergebnisse mehrfach, sonst stünde ein Satz doppelt da.
+      var rec = null, want = false, finals = '', interim = '', cb = null;
+      var log = [], older = [], endedAt = 0;
+      function note(m) {
+        var t = ((Date.now() - (log.t0 || Date.now())) / 1000).toFixed(1);
+        log.push(t + 's ' + m);
+        if (log.length > 120) log.shift();
+      }
+      function text() { return (finals + ' ' + interim).replace(/\s+/g, ' ').trim(); }
+      var restarts = 0, onErr = null, onFin = null, waiters = [];
+      var lastSent = null;
+      function send() {
+        var t = text();
+        if (t === lastSent) return; // gleicher Text: nichts Neues
+        lastSent = t;
+        if (cb) cb(t);
+      }
+      // Durchgang abschließen: sein Text zählt ab jetzt fest (einmal).
+      function commit() {
+        if (interim) { finals += ' ' + interim; interim = ''; }
+      }
+      // Wartende stop()-Aufrufe mit dem Endergebnis bedienen.
+      function flush() {
+        var w = waiters; waiters = [];
+        for (var i = 0; i < w.length; i++) { try { w[i](text()); } catch (e) {} }
+      }
+      // Neue Instanz pro Durchgang: Safari mag kein zweites start() auf
+      // derselben Instanz (z. B. direkt nach der Mikro-Freigabe).
+      var began = 0, live = false;
+      function begin() {
+        began = Date.now();
+        var me = new Rec();
+        rec = me;
+        me.lang = 'de-DE';
+        me.interimResults = true;
+        me.continuous = true;
+        note('begin #' + restarts);
+        // Mikro läuft wirklich: Zeitgeber in der App neu starten.
+        // Bereit erst, wenn wirklich Ton ankommt (audiostart). Kommt das
+        // auf einem Gerät nie, gilt start nach 1,2 s als bereit.
+        var fallback = null;
+        function alive(why) {
+          if (rec !== me || live) return;
+          clearTimeout(fallback);
+          live = true;
+          note('bereit (' + why + ') nach ' + (Date.now() - log.t0) + ' ms');
+          if (cb) cb(text());
+        }
+        me.onstart = function () {
+          note('onstart');
+          fallback = setTimeout(function () { alive('start'); }, 1200);
+        };
+        me.onaudiostart = function () { note('onaudiostart'); alive('audiostart'); };
+        me.onresult = function (ev) {
+          if (rec !== me) { note('late result ignored'); return; }
+          // iOS: ein Ergebnis enthält oft den ganzen bisherigen Satz noch
+          // einmal (kumulativ). Dann ersetzt es, statt angehängt zu werden.
+          var all = '';
+          for (var i = 0; i < ev.results.length; i++) {
+            var t = String(ev.results[i][0].transcript || '').replace(/\s+/g, ' ').trim();
+            if (!t) continue;
+            var a = all.toLowerCase(), b = t.toLowerCase();
+            if (!all || b.indexOf(a) === 0) all = t;
+            else if (a.slice(-b.length) === b) continue;
+            else all += ' ' + t;
+          }
+          interim = all;
+          var last = ev.results[ev.results.length - 1];
+          note('result i=' + ev.resultIndex + ' n=' + ev.results.length +
+            (last && last.isFinal ? ' final' : '') + ' "' + interim + '"');
+          send();
+        };
+        me.onerror = function (ev) {
+          note('error ' + ev.error);
+          if (rec !== me) return;
+          if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+          if (!want) return; // nach stop(): onend liefert das Ergebnis
+          // Mitten im Zuhören (Neustart nach einer Pause) still weiter.
+          if (live && restarts < 2 && !text() && ev.error === 'not-allowed') {
+            restarts++;
+            return;
+          }
+          want = false;
+          if (onErr) onErr(String(ev.error || 'error'));
+        };
+        // Safari beendet gern nach einer Pause; solange gewünscht und das
+        // Mikro schon lief, mit frischer Instanz weiter. Lief es nie (z. B.
+        // direkt nach einer Freigabe-Abfrage), nicht still neu starten:
+        // ohne frischen Tipp lehnt iOS das ab.
+        me.onend = function () {
+          note('end');
+          endedAt = Date.now();
+          if (rec !== me) return; // alte Instanz: schon erledigt
+          commit();
+          if (want && Date.now() - began < 400 && ++restarts > 4) want = false;
+          if (want && live && restarts < 6) {
+            restarts++;
+            try { begin(); return; } catch (e) { want = false; }
+          }
+          want = false;
+          flush();
+          var f = onFin; onFin = null; // höchstens einmal
+          if (f) f(text());
+        };
+        me.start();
+      }
+      // Nur die Freigaben holen (Mikro + Spracherkennung), ohne zuzuhören.
+      // Muss direkt aus einem Tipp aufgerufen werden.
+      function prime(done) {
+        var fin = false, ok = false, p;
+        function end(r) { if (fin) return; fin = true; try { p.abort(); } catch (e) {} done(r); }
+        try {
+          p = new Rec();
+          p.lang = 'de-DE';
+          p.interimResults = true;
+          p.continuous = true;
+          p.onstart = function () { ok = true; setTimeout(function () { end('ok'); }, 300); };
+          p.onaudiostart = function () { ok = true; end('ok'); };
+          p.onerror = function (ev) {
+            if (ev.error === 'aborted' || ev.error === 'no-speech') { if (ok) end('ok'); return; }
+            end(String(ev.error || 'error'));
+          };
+          p.onend = function () { end(ok ? 'ok' : 'ended'); };
+          p.start();
+        } catch (e) { end('start'); return; }
+        // Zeit für beide Abfragen von Safari; danach gilt es als blockiert.
+        setTimeout(function () { end(ok ? 'ok' : 'timeout'); }, 25000);
+      }
+      window.ccSpeech = {
+        supported: function () { return !!Rec; },
+        standalone: function () { return !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); },
+        prime: function (done) {
+          if (!Rec) { done('unsupported'); return; }
+          prime(function (r) { try { done(r); } catch (e) {} });
+        },
+        start: function (onText, onError, onEnd) {
+          if (!Rec) return false;
+          want = false;
+          try { if (rec) { rec.onend = null; rec.onerror = null; rec.abort(); } } catch (e) {}
+          finals = ''; interim = ''; want = true; cb = onText; live = false;
+          onErr = onError; onFin = onEnd; restarts = 0; lastSent = null;
+          // Protokoll der letzten Durchgänge behalten (Fehlersuche auf
+          // dem iPhone: was passierte beim Mal davor?).
+          if (log.length) { older.push(log.join('\n')); if (older.length > 3) older.shift(); }
+          log = []; log.t0 = Date.now(); note('start');
+          // Safari gibt das Mikro nach dem Ende eines Durchgangs nicht immer
+          // sofort frei: kurz Luft lassen, bevor die neue Instanz startet.
+          var gap = Date.now() - endedAt;
+          if (endedAt && gap < 400) {
+            note('warte ' + (400 - gap) + ' ms');
+            setTimeout(function () {
+              if (!want) return;
+              try { begin(); } catch (e) { want = false; if (onErr) onErr('start'); }
+            }, 400 - gap);
+            return true;
+          }
+          try { begin(); } catch (e) { want = false; return false; }
+          return true;
+        },
+        log: function () {
+          var all = older.concat([log.join('\n')]);
+          return all.join('\n— nächster Durchgang —\n');
+        },
+        stop: function () {
+          want = false;
+          note('stop');
+          try { if (rec) rec.stop(); } catch (e) {}
+          return text();
+        },
+        // Wie stop(), wartet aber auf das Endergebnis: Safari liefert den
+        // erkannten Text auf manchen iPhones erst nach dem Stoppen.
+        stopAsync: function () {
+          want = false;
+          note('stopAsync');
+          return new Promise(function (resolve) {
+            if (!rec) { resolve(text()); return; }
+            waiters.push(resolve);
+            setTimeout(flush, 1500);
+            try { rec.stop(); } catch (e) { flush(); }
+          });
+        }
+      };
+    })();
+  </script>
+  <script>
+    // Steuerbelege: Foto aufnehmen/wählen, verkleinern (~200 KB JPEG) und in
+    // IndexedDB ablegen (nicht im kleinen localStorage).
+    (function () {
+      var dbp = null;
+      function db() {
+        if (!dbp) dbp = new Promise(function (ok, bad) {
+          var r = indexedDB.open('cashcolumn', 1);
+          r.onupgradeneeded = function () { r.result.createObjectStore('receipts'); };
+          r.onsuccess = function () { ok(r.result); };
+          r.onerror = function () { bad(r.error); };
+        });
+        return dbp;
+      }
+      function tx(mode, fn) {
+        return db().then(function (d) {
+          return new Promise(function (ok, bad) {
+            var t = d.transaction('receipts', mode);
+            var st = t.objectStore('receipts');
+            var res = fn(st);
+            t.oncomplete = function () { ok(res && 'result' in res ? res.result : null); };
+            t.onerror = function () { bad(t.error); };
+          });
+        });
+      }
+      function shrink(file, done) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var tries = [[1600, .62], [1280, .5], [1024, .45]], i = 0;
+          (function next() {
+            var max = tries[i][0], q = tries[i][1];
+            var s = Math.min(1, max / Math.max(img.width, img.height));
+            var c = document.createElement('canvas');
+            c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            var d = c.toDataURL('image/jpeg', q);
+            var b64 = d.slice(d.indexOf(',') + 1);
+            if (b64.length * .75 > 260000 && ++i < tries.length) return next();
+            done(b64);
+          })();
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); done(''); };
+        img.src = url;
+      }
+      // Backup sichern: iPhone = Teilen-Menü mit der Datei („In Dateien
+      // sichern“). Antwort: shared | cancel | download | error.
+      window.ccShareFile = function (name, text, mime) {
+        try {
+          var file = new File([text], name, { type: mime });
+          if (navigator.canShare && navigator.share &&
+              navigator.canShare({ files: [file] })) {
+            return navigator.share({ files: [file] }).then(
+              function () { return 'shared'; },
+              function (e) {
+                return e && e.name === 'AbortError' ? 'cancel' : 'error';
+              });
+          }
+          var url = URL.createObjectURL(file);
+          var a = document.createElement('a');
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          return Promise.resolve('download');
+        } catch (e) {
+          return Promise.resolve('error');
+        }
+      };
+      window.ccReceipts = {
+        // Muss direkt aus einem Tipp heraus kommen (Safari).
+        pick: function (camera, done) {
+          var inp = document.createElement('input');
+          inp.type = 'file'; inp.accept = 'image/*';
+          if (camera) inp.setAttribute('capture', 'environment');
+          inp.style.display = 'none';
+          var fired = false;
+          function fin(v) { if (fired) return; fired = true; inp.remove(); done(v); }
+          inp.onchange = function () {
+            var f = inp.files && inp.files[0];
+            if (!f) return fin('');
+            shrink(f, fin);
+          };
+          inp.addEventListener('cancel', function () { fin(''); });
+          document.body.appendChild(inp);
+          inp.click();
+        },
+        put: function (id, b64, done) {
+          tx('readwrite', function (st) { st.put(b64, id); })
+            .then(function () { done(true); }, function () { done(false); });
+        },
+        get: function (id, done) {
+          tx('readonly', function (st) { return st.get(id); })
+            .then(function (v) { done(v || ''); }, function () { done(''); });
+        },
+        del: function (id) { tx('readwrite', function (st) { st.delete(id); }).catch(function () {}); },
+        keys: function (done) {
+          tx('readonly', function (st) { return st.getAllKeys(); })
+            .then(function (v) { done((v || []).join('\n')); }, function () { done(''); });
+        }
+      };
+    })();
+  </script>
+  <script src="flutter_bootstrap.js?v=cff0895-20261224085623" async></script>
+  <script>
+    // iOS Safari scrollt beim Fokus eines Felds manchmal die ganze Seite
+    // nach oben. Flutter hebt die Eingabe selbst über die Tastatur, also
+    // die Seite immer oben halten (keine Höhe erzwingen, nur Scroll 0).
+    (function () {
+      function top() {
+        if (window.scrollY || document.documentElement.scrollTop ||
+            document.body.scrollTop) {
+          window.scrollTo(0, 0);
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+        }
+      }
+      window.addEventListener('scroll', top, { passive: true });
+      document.addEventListener('focusin', function () {
+        setTimeout(top, 0);
+        setTimeout(top, 350);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          setTimeout(top, 60);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
