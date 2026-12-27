@@ -16,9 +16,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashColumn">
   <meta name="theme-color" content="#E6E4FA">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=5224b5ca-20261227021704">
-  <link rel="icon" type="image/png" href="favicon.png?v=5224b5ca-20261227021704"/>
-  <link rel="manifest" href="manifest.json?v=5224b5ca-20261227021704">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=a4ef9f32-20261227154558">
+  <link rel="icon" type="image/png" href="favicon.png?v=a4ef9f32-20261227154558"/>
+  <link rel="manifest" href="manifest.json?v=a4ef9f32-20261227154558">
 
   <title>CashColumn</title>
   <style>html,body{margin:0;min-height:100%;background:#E6E4FA linear-gradient(135deg,#DEE8FC,#E8E4FB,#ECE9F8) fixed}
@@ -106,7 +106,7 @@
     // Dateispeicher auf dem Gerät (web/sw.js): Ein Start ohne Update wartet
     // nie auf das Netz, auch offline nicht.
     (function () {
-      var BUILD = '5224b5ca-20261227021704';
+      var BUILD = 'a4ef9f32-20261227154558';
       var sw = BUILD.indexOf('__') === 0 ? null : navigator.serviceWorker;
       window.ccUpdated = /[?&]v=/.test(location.search);
       // Die Kennung eines Updates wieder aus der Adresse nehmen: Sonst gälte
@@ -404,10 +404,10 @@
       try { seen = localStorage.getItem(seenKey); } catch (e) {}
       // Diese Seite löst die alte ab, die schon Pille und Spruch zeigte.
       var cont = false;
-      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === '5224b5ca-20261227021704'; } catch (e) {}
+      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === 'a4ef9f32-20261227154558'; } catch (e) {}
       if (cont) sp.classList.add('cc-cont');
       var justUpdated = window.ccUpdated ||
-        (!!seen && seen !== '5224b5ca-20261227021704' && '5224b5ca-20261227021704'.indexOf('__') !== 0);
+        (!!seen && seen !== 'a4ef9f32-20261227154558' && 'a4ef9f32-20261227154558'.indexOf('__') !== 0);
       // Ein zufälliger Spruch: nach einem Update gleich, darunter klein, warum
       // es dauert. Sonst nur, wenn der Start sich zieht. Dauert es länger als
       // 3 s, kommt einmal weich ein neuer.
@@ -513,8 +513,10 @@
         return !ver || ver.indexOf('__') === 0 ? 'Neue Version'
           : 'public' === 'public' ? 'Neue Version · v' + ver : 'beta-v' + ver;
       }
-      if (justUpdated) speak(whyNew('3.18.15'));
-      else setTimeout(function () { if (!hidden) speak(''); }, 1600);
+      if (justUpdated) speak(whyNew('3.18.21'));
+      // Nicht früher: Einmal da, bleibt er 0,7 s stehen und hielte einen
+      // Start auf, der sonst gleich fertig wäre.
+      else setTimeout(function () { if (!hidden && !wanted) speak(''); }, 2500);
       // Deckend in der Farbe des Themes und über der App: Flutter zeichnet
       // sonst schon darüber, und der Spruch nach einem Update war weg.
       var bgEl = sp.querySelector('.bg');
@@ -565,9 +567,19 @@
         if (left > 0) { setTimeout(hide, left); return; }
         hidden = true;
         // Diese Version ist jetzt wirklich zu sehen: gemerkt.
-        try { localStorage.setItem(seenKey, '5224b5ca-20261227021704'); } catch (e) {}
+        try { localStorage.setItem(seenKey, 'a4ef9f32-20261227154558'); } catch (e) {}
         sp.classList.add('cc-out');
         setTimeout(function () { sp.remove(); }, 250);
+      }
+      // Für den Testbereich: Wie lange dauerte der Start? Nur ohne Update.
+      if ('public' !== 'public' && !justUpdated) {
+        window.addEventListener('flutter-first-frame', function () {
+          try {
+            var list = JSON.parse(localStorage.getItem('cc_start') || '[]');
+            list.push(['3.18.21', Math.round(performance.now())]);
+            localStorage.setItem('cc_start', JSON.stringify(list.slice(-20)));
+          } catch (e) {}
+        }, { once: true });
       }
       var go = function () { sp.classList.remove('cc-wait'); };
       // Liegen die Dateien auf dem Gerät, sofort zeigen. Sonst erst kurz
@@ -583,7 +595,7 @@
         window.ccReload(location.pathname + '?v=' + j.build);
       }
       try {
-        var mine = '5224b5ca-20261227021704';
+        var mine = 'a4ef9f32-20261227154558';
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
@@ -626,8 +638,16 @@
     // laden: Die Icon-Schriften werden beim Bauen gekürzt; ein alter Stand
     // aus dem Cache zeigt neue Icons sonst unsichtbar.
     (function () {
-      var v = '5224b5ca-20261227021704', f = window.fetch;
+      var v = 'a4ef9f32-20261227154558', f = window.fetch;
       if (!f || v.indexOf('__') === 0) return;
+      // Schriften und Glas-Programme braucht jedes erste Bild. Flutter fragt
+      // erst danach, wenn das Programm gelesen ist: Hier laden sie daneben her.
+      // Die Liste schreibt scripts/build_web.sh.
+      var early = {};
+      ["assets/FontManifest.json?v=a4ef9f32-20261227154558","assets/fonts/MaterialIcons-Regular.otf?v=a4ef9f32-20261227154558","assets/assets/fonts/AbrilFatface-Digits.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/Comfortaa-Digits.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/Lato-Light.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/Lato-Regular.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/Lato-Bold.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/Phosphor-Fill.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/MaterialDesignIcons.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/LetterIcons.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/SupportEmoji.ttf?v=a4ef9f32-20261227154558","assets/assets/fonts/JetBrainsMono-Subset.ttf?v=a4ef9f32-20261227154558","assets/packages/cupertino_icons/assets/CupertinoIcons.ttf?v=a4ef9f32-20261227154558","assets/fonts/fallback/Roboto-Regular.ttf?v=a4ef9f32-20261227154558","assets/shaders/pill_glass.frag?v=a4ef9f32-20261227154558","assets/shaders/pill_rim.frag?v=a4ef9f32-20261227154558","assets/shaders/pill_shadow.frag?v=a4ef9f32-20261227154558"].forEach(function (s) {
+        early[s] = f.call(window, s, { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r : null; }, function () { return null; });
+      });
       window.fetch = function (u, o) {
         try {
           if (typeof u === 'string' || u instanceof URL) {
@@ -637,10 +657,29 @@
               u = s + (s.indexOf('?') < 0 ? '?' : '&') + 'v=' + v;
             }
           }
+          // Nur einmal: Eine Antwort lässt sich nur einmal lesen.
+          var k = String(u).replace(document.baseURI, ''), hit = early[k];
+          if (hit && !(o && o.method && o.method !== 'GET')) {
+            delete early[k];
+            var self = this;
+            return hit.then(function (r) { return r || f.call(self, u, o); });
+          }
         } catch (e) {}
         return f.call(this, u, o);
       };
     })();
+  </script>
+  <script>
+    // Nachgeladene Teile (main.dart.js_1.part.js …, siehe voice_lang.dart und
+    // l10n.dart): mit derselben Version wie das Programm, nie eine andere.
+    window.dartDeferredLibraryLoader = function (url, ok, fail) {
+      var s = document.createElement('script');
+      s.src = url + ('a4ef9f32-20261227154558'.indexOf('__') === 0 ? '' : '?v=a4ef9f32-20261227154558');
+      s.async = true;
+      s.onload = function () { s.remove(); ok(); };
+      s.onerror = function () { s.remove(); fail('part'); };
+      document.head.appendChild(s);
+    };
   </script>
   <!-- ?v=… sorgt dafür, dass nach einem Update kein alter Stand aus dem Cache lädt. -->
   <script>
@@ -958,7 +997,7 @@
           e.target !== a) e.preventDefault();
     }, true);
   </script>
-  <script src="flutter_bootstrap.js?v=5224b5ca-20261227021704" async></script>
+  <script src="flutter_bootstrap.js?v=a4ef9f32-20261227154558" async></script>
   <script>
     // iOS Safari scrollt beim Fokus eines Felds manchmal die ganze Seite
     // nach oben. Flutter hebt die Eingabe selbst über die Tastatur, also
