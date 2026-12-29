@@ -16,9 +16,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashColumn">
   <meta name="theme-color" content="#E6E4FA">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=08398c28-20261228133854">
-  <link rel="icon" type="image/png" href="favicon.png?v=08398c28-20261228133854"/>
-  <link rel="manifest" href="manifest.json?v=08398c28-20261228133854">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3c4c4bc0-20261229193530">
+  <link rel="icon" type="image/png" href="favicon.png?v=3c4c4bc0-20261229193530"/>
+  <link rel="manifest" href="manifest.json?v=3c4c4bc0-20261229193530">
 
   <title>CashColumn</title>
   <style>html,body{margin:0;min-height:100%;background:#E6E4FA linear-gradient(135deg,#DEE8FC,#E8E4FB,#ECE9F8) fixed}
@@ -106,7 +106,7 @@
     // Dateispeicher auf dem Gerät (web/sw.js): Ein Start ohne Update wartet
     // nie auf das Netz, auch offline nicht.
     (function () {
-      var BUILD = '08398c28-20261228133854';
+      var BUILD = '3c4c4bc0-20261229193530';
       var sw = BUILD.indexOf('__') === 0 ? null : navigator.serviceWorker;
       window.ccUpdated = /[?&]v=/.test(location.search);
       // Die Kennung eines Updates wieder aus der Adresse nehmen: Sonst gälte
@@ -404,10 +404,10 @@
       try { seen = localStorage.getItem(seenKey); } catch (e) {}
       // Diese Seite löst die alte ab, die schon Pille und Spruch zeigte.
       var cont = false;
-      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === '08398c28-20261228133854'; } catch (e) {}
+      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === '3c4c4bc0-20261229193530'; } catch (e) {}
       if (cont) sp.classList.add('cc-cont');
       var justUpdated = window.ccUpdated ||
-        (!!seen && seen !== '08398c28-20261228133854' && '08398c28-20261228133854'.indexOf('__') !== 0);
+        (!!seen && seen !== '3c4c4bc0-20261229193530' && '3c4c4bc0-20261229193530'.indexOf('__') !== 0);
       // Ein zufälliger Spruch: nach einem Update gleich, darunter klein, warum
       // es dauert. Sonst nur, wenn der Start sich zieht. Dauert es länger als
       // 3 s, kommt einmal weich ein neuer.
@@ -516,7 +516,7 @@
         return !ver || ver.indexOf('__') === 0 ? word
           : 'public' === 'public' ? word + ' · v' + ver : 'beta-v' + ver;
       }
-      if (justUpdated) speak(whyNew('3.18.34'));
+      if (justUpdated) speak(whyNew('3.18.43'));
       // Nicht früher: Einmal da, bleibt er 0,7 s stehen und hielte einen
       // Start auf, der sonst gleich fertig wäre.
       else setTimeout(function () { if (!hidden && !wanted) speak(''); }, 2500);
@@ -570,7 +570,7 @@
         if (left > 0) { setTimeout(hide, left); return; }
         hidden = true;
         // Diese Version ist jetzt wirklich zu sehen: gemerkt.
-        try { localStorage.setItem(seenKey, '08398c28-20261228133854'); } catch (e) {}
+        try { localStorage.setItem(seenKey, '3c4c4bc0-20261229193530'); } catch (e) {}
         sp.classList.add('cc-out');
         setTimeout(function () { sp.remove(); }, 250);
       }
@@ -579,7 +579,7 @@
         window.addEventListener('flutter-first-frame', function () {
           try {
             var list = JSON.parse(localStorage.getItem('cc_start') || '[]');
-            list.push(['3.18.34', Math.round(performance.now())]);
+            list.push(['3.18.43', Math.round(performance.now())]);
             localStorage.setItem('cc_start', JSON.stringify(list.slice(-20)));
           } catch (e) {}
         }, { once: true });
@@ -598,7 +598,7 @@
         window.ccReload(location.pathname + '?v=' + j.build);
       }
       try {
-        var mine = '08398c28-20261228133854';
+        var mine = '3c4c4bc0-20261229193530';
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
@@ -641,13 +641,13 @@
     // laden: Die Icon-Schriften werden beim Bauen gekürzt; ein alter Stand
     // aus dem Cache zeigt neue Icons sonst unsichtbar.
     (function () {
-      var v = '08398c28-20261228133854', f = window.fetch;
+      var v = '3c4c4bc0-20261229193530', f = window.fetch;
       if (!f || v.indexOf('__') === 0) return;
       // Schriften und Glas-Programme braucht jedes erste Bild. Flutter fragt
       // erst danach, wenn das Programm gelesen ist: Hier laden sie daneben her.
       // Die Liste schreibt scripts/build_web.sh.
       var early = {};
-      ["assets/FontManifest.json?v=08398c28-20261228133854","assets/fonts/MaterialIcons-Regular.otf?v=08398c28-20261228133854","assets/assets/fonts/AbrilFatface-Digits.ttf?v=08398c28-20261228133854","assets/assets/fonts/Comfortaa-Digits.ttf?v=08398c28-20261228133854","assets/assets/fonts/Lato-Light.ttf?v=08398c28-20261228133854","assets/assets/fonts/Lato-Regular.ttf?v=08398c28-20261228133854","assets/assets/fonts/Lato-Bold.ttf?v=08398c28-20261228133854","assets/assets/fonts/Phosphor-Fill.ttf?v=08398c28-20261228133854","assets/assets/fonts/MaterialDesignIcons.ttf?v=08398c28-20261228133854","assets/assets/fonts/LetterIcons.ttf?v=08398c28-20261228133854","assets/assets/fonts/SupportEmoji.ttf?v=08398c28-20261228133854","assets/assets/fonts/JetBrainsMono-Subset.ttf?v=08398c28-20261228133854","assets/packages/cupertino_icons/assets/CupertinoIcons.ttf?v=08398c28-20261228133854","assets/fonts/fallback/Roboto-Regular.ttf?v=08398c28-20261228133854","assets/shaders/pill_glass.frag?v=08398c28-20261228133854","assets/shaders/pill_rim.frag?v=08398c28-20261228133854","assets/shaders/pill_shadow.frag?v=08398c28-20261228133854"].forEach(function (s) {
+      ["assets/FontManifest.json?v=3c4c4bc0-20261229193530","assets/fonts/MaterialIcons-Regular.otf?v=3c4c4bc0-20261229193530","assets/assets/fonts/AbrilFatface-Digits.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/Comfortaa-Digits.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/Lato-Light.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/Lato-Regular.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/Lato-Bold.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/Phosphor-Fill.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/MaterialDesignIcons.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/LetterIcons.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/SupportEmoji.ttf?v=3c4c4bc0-20261229193530","assets/assets/fonts/JetBrainsMono-Subset.ttf?v=3c4c4bc0-20261229193530","assets/packages/cupertino_icons/assets/CupertinoIcons.ttf?v=3c4c4bc0-20261229193530","assets/fonts/fallback/Roboto-Regular.ttf?v=3c4c4bc0-20261229193530","assets/shaders/pill_glass.frag?v=3c4c4bc0-20261229193530","assets/shaders/pill_rim.frag?v=3c4c4bc0-20261229193530","assets/shaders/pill_shadow.frag?v=3c4c4bc0-20261229193530"].forEach(function (s) {
         early[s] = f.call(window, s, { credentials: 'same-origin' })
           .then(function (r) { return r.ok ? r : null; }, function () { return null; });
       });
@@ -677,7 +677,7 @@
     // l10n.dart): mit derselben Version wie das Programm, nie eine andere.
     window.dartDeferredLibraryLoader = function (url, ok, fail) {
       var s = document.createElement('script');
-      s.src = url + ('08398c28-20261228133854'.indexOf('__') === 0 ? '' : '?v=08398c28-20261228133854');
+      s.src = url + ('3c4c4bc0-20261229193530'.indexOf('__') === 0 ? '' : '?v=3c4c4bc0-20261229193530');
       s.async = true;
       s.onload = function () { s.remove(); ok(); };
       s.onerror = function () { s.remove(); fail('part'); };
@@ -1000,7 +1000,7 @@
           e.target !== a) e.preventDefault();
     }, true);
   </script>
-  <script src="flutter_bootstrap.js?v=08398c28-20261228133854" async></script>
+  <script src="flutter_bootstrap.js?v=3c4c4bc0-20261229193530" async></script>
   <script>
     // iOS Safari scrollt beim Fokus eines Felds manchmal die ganze Seite
     // nach oben. Flutter hebt die Eingabe selbst über die Tastatur, also
