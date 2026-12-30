@@ -16,9 +16,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CashColumn">
   <meta name="theme-color" content="#E6E4FA">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=b7da2c08-20261230005712">
-  <link rel="icon" type="image/png" href="favicon.png?v=b7da2c08-20261230005712"/>
-  <link rel="manifest" href="manifest.json?v=b7da2c08-20261230005712">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=be10af94-20261230045003">
+  <link rel="icon" type="image/png" href="favicon.png?v=be10af94-20261230045003"/>
+  <link rel="manifest" href="manifest.json?v=be10af94-20261230045003">
 
   <title>CashColumn</title>
   <style>html,body{margin:0;min-height:100%;background:#E6E4FA linear-gradient(135deg,#DEE8FC,#E8E4FB,#ECE9F8) fixed}
@@ -106,7 +106,7 @@
     // Dateispeicher auf dem Gerät (web/sw.js): Ein Start ohne Update wartet
     // nie auf das Netz, auch offline nicht.
     (function () {
-      var BUILD = 'b7da2c08-20261230005712';
+      var BUILD = 'be10af94-20261230045003';
       var sw = BUILD.indexOf('__') === 0 ? null : navigator.serviceWorker;
       window.ccUpdated = /[?&]v=/.test(location.search);
       // Die Kennung eines Updates wieder aus der Adresse nehmen: Sonst gälte
@@ -404,10 +404,10 @@
       try { seen = localStorage.getItem(seenKey); } catch (e) {}
       // Diese Seite löst die alte ab, die schon Pille und Spruch zeigte.
       var cont = false;
-      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === 'b7da2c08-20261230005712'; } catch (e) {}
+      try { cont = !!window.ccUpdated && sessionStorage.getItem('cashcolumn_reloaded_for') === 'be10af94-20261230045003'; } catch (e) {}
       if (cont) sp.classList.add('cc-cont');
       var justUpdated = window.ccUpdated ||
-        (!!seen && seen !== 'b7da2c08-20261230005712' && 'b7da2c08-20261230005712'.indexOf('__') !== 0);
+        (!!seen && seen !== 'be10af94-20261230045003' && 'be10af94-20261230045003'.indexOf('__') !== 0);
       // Ein zufälliger Spruch: nach einem Update gleich, darunter klein, warum
       // es dauert. Sonst nur, wenn der Start sich zieht. Dauert es länger als
       // 3 s, kommt einmal weich ein neuer.
@@ -516,7 +516,7 @@
         return !ver || ver.indexOf('__') === 0 ? word
           : 'public' === 'public' ? word + ' · v' + ver : 'beta-v' + ver;
       }
-      if (justUpdated) speak(whyNew('3.18.46'));
+      if (justUpdated) speak(whyNew('3.18.54'));
       // Nicht früher: Einmal da, bleibt er 0,7 s stehen und hielte einen
       // Start auf, der sonst gleich fertig wäre.
       else setTimeout(function () { if (!hidden && !wanted) speak(''); }, 2500);
@@ -570,7 +570,7 @@
         if (left > 0) { setTimeout(hide, left); return; }
         hidden = true;
         // Diese Version ist jetzt wirklich zu sehen: gemerkt.
-        try { localStorage.setItem(seenKey, 'b7da2c08-20261230005712'); } catch (e) {}
+        try { localStorage.setItem(seenKey, 'be10af94-20261230045003'); } catch (e) {}
         sp.classList.add('cc-out');
         setTimeout(function () { sp.remove(); }, 250);
       }
@@ -579,7 +579,7 @@
         window.addEventListener('flutter-first-frame', function () {
           try {
             var list = JSON.parse(localStorage.getItem('cc_start') || '[]');
-            list.push(['3.18.46', Math.round(performance.now())]);
+            list.push(['3.18.54', Math.round(performance.now())]);
             localStorage.setItem('cc_start', JSON.stringify(list.slice(-20)));
           } catch (e) {}
         }, { once: true });
@@ -598,7 +598,7 @@
         window.ccReload(location.pathname + '?v=' + j.build);
       }
       try {
-        var mine = 'b7da2c08-20261230005712';
+        var mine = 'be10af94-20261230045003';
         fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
@@ -641,13 +641,13 @@
     // laden: Die Icon-Schriften werden beim Bauen gekürzt; ein alter Stand
     // aus dem Cache zeigt neue Icons sonst unsichtbar.
     (function () {
-      var v = 'b7da2c08-20261230005712', f = window.fetch;
+      var v = 'be10af94-20261230045003', f = window.fetch;
       if (!f || v.indexOf('__') === 0) return;
       // Schriften und Glas-Programme braucht jedes erste Bild. Flutter fragt
       // erst danach, wenn das Programm gelesen ist: Hier laden sie daneben her.
       // Die Liste schreibt scripts/build_web.sh.
       var early = {};
-      ["assets/FontManifest.json?v=b7da2c08-20261230005712","assets/fonts/MaterialIcons-Regular.otf?v=b7da2c08-20261230005712","assets/assets/fonts/AbrilFatface-Digits.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/Comfortaa-Digits.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/Lato-Light.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/Lato-Regular.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/Lato-Bold.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/Phosphor-Fill.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/MaterialDesignIcons.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/LetterIcons.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/DrinkIcons.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/SupportEmoji.ttf?v=b7da2c08-20261230005712","assets/assets/fonts/JetBrainsMono-Subset.ttf?v=b7da2c08-20261230005712","assets/packages/cupertino_icons/assets/CupertinoIcons.ttf?v=b7da2c08-20261230005712","assets/fonts/fallback/Roboto-Regular.ttf?v=b7da2c08-20261230005712","assets/shaders/pill_glass.frag?v=b7da2c08-20261230005712","assets/shaders/pill_rim.frag?v=b7da2c08-20261230005712","assets/shaders/pill_shadow.frag?v=b7da2c08-20261230005712"].forEach(function (s) {
+      ["assets/FontManifest.json?v=be10af94-20261230045003","assets/fonts/MaterialIcons-Regular.otf?v=be10af94-20261230045003","assets/assets/fonts/AbrilFatface-Digits.ttf?v=be10af94-20261230045003","assets/assets/fonts/Comfortaa-Digits.ttf?v=be10af94-20261230045003","assets/assets/fonts/Lato-Light.ttf?v=be10af94-20261230045003","assets/assets/fonts/Lato-Regular.ttf?v=be10af94-20261230045003","assets/assets/fonts/Lato-Bold.ttf?v=be10af94-20261230045003","assets/assets/fonts/Phosphor-Fill.ttf?v=be10af94-20261230045003","assets/assets/fonts/MaterialDesignIcons.ttf?v=be10af94-20261230045003","assets/assets/fonts/LetterIcons.ttf?v=be10af94-20261230045003","assets/assets/fonts/DrinkIcons.ttf?v=be10af94-20261230045003","assets/assets/fonts/SupportEmoji.ttf?v=be10af94-20261230045003","assets/assets/fonts/JetBrainsMono-Subset.ttf?v=be10af94-20261230045003","assets/packages/cupertino_icons/assets/CupertinoIcons.ttf?v=be10af94-20261230045003","assets/fonts/fallback/Roboto-Regular.ttf?v=be10af94-20261230045003","assets/shaders/pill_glass.frag?v=be10af94-20261230045003","assets/shaders/pill_rim.frag?v=be10af94-20261230045003","assets/shaders/pill_shadow.frag?v=be10af94-20261230045003"].forEach(function (s) {
         early[s] = f.call(window, s, { credentials: 'same-origin' })
           .then(function (r) { return r.ok ? r : null; }, function () { return null; });
       });
@@ -677,7 +677,7 @@
     // l10n.dart): mit derselben Version wie das Programm, nie eine andere.
     window.dartDeferredLibraryLoader = function (url, ok, fail) {
       var s = document.createElement('script');
-      s.src = url + ('b7da2c08-20261230005712'.indexOf('__') === 0 ? '' : '?v=b7da2c08-20261230005712');
+      s.src = url + ('be10af94-20261230045003'.indexOf('__') === 0 ? '' : '?v=be10af94-20261230045003');
       s.async = true;
       s.onload = function () { s.remove(); ok(); };
       s.onerror = function () { s.remove(); fail('part'); };
@@ -723,8 +723,20 @@
       // Neue Instanz pro Durchgang: Safari mag kein zweites start() auf
       // derselben Instanz (z. B. direkt nach der Mikro-Freigabe).
       var began = 0, live = false;
+      // iOS 27: Sobald ein Zuhören mit stop() oder abort() beendet wurde,
+      // starten alle weiteren scheinbar normal, liefern aber nie Text
+      // (bugs.webkit.org 321436). Erst nach dem Beenden der App oder ein bis
+      // zwei Minuten Warten geht es wieder.
+      var cutAt = 0, healthy = false, wasCut = false;
+      function cut(how) {
+        try {
+          if (rec && rec.ccOpen) cutAt = Date.now();
+          if (rec) rec[how]();
+        } catch (e) {}
+      }
       function begin() {
         began = Date.now();
+        wasCut = cutAt > 0;
         var me = new Rec();
         rec = me;
         me.lang = window.ccSpeech.lang;
@@ -761,6 +773,8 @@
             else all += ' ' + t;
           }
           interim = all;
+          // Kurz nach einem Abbruch wieder Text: Dieses Gerät hat den Fehler nicht.
+          if (all && wasCut && began - cutAt < 30000) healthy = true;
           var last = ev.results[ev.results.length - 1];
           note('result i=' + ev.resultIndex + ' n=' + ev.results.length +
             (last && last.isFinal ? ' final' : '') + ' "' + interim + '"');
@@ -785,6 +799,7 @@
         // ohne frischen Tipp lehnt iOS das ab.
         me.onend = function () {
           note('end');
+          me.ccOpen = false;
           endedAt = Date.now();
           if (rec !== me) return; // alte Instanz: schon erledigt
           commit();
@@ -799,28 +814,47 @@
           if (f) f(text());
         };
         me.start();
+        me.ccOpen = true;
       }
-      // Nur die Freigaben holen (Mikro + Spracherkennung), ohne zuzuhören.
-      // Muss direkt aus einem Tipp aufgerufen werden.
+      // Freigaben holen (Mikro + Spracherkennung). Muss direkt aus einem Tipp
+      // aufgerufen werden. Das Zuhören bleibt danach offen und start()
+      // übernimmt es: Abgebrochen wäre das nächste auf iOS 27 schon taub.
+      var primed = false, keep = null;
       function prime(done) {
-        var fin = false, ok = false, p;
-        function end(r) { if (fin) return; fin = true; try { p.abort(); } catch (e) {} done(r); }
-        try {
-          p = new Rec();
-          p.lang = window.ccSpeech.lang;
-          p.interimResults = true;
-          p.continuous = true;
-          p.onstart = function () { ok = true; setTimeout(function () { end('ok'); }, 300); };
-          p.onaudiostart = function () { ok = true; end('ok'); };
-          p.onerror = function (ev) {
-            if (ev.error === 'aborted' || ev.error === 'no-speech') { if (ok) end('ok'); return; }
-            end(String(ev.error || 'error'));
-          };
-          p.onend = function () { end(ok ? 'ok' : 'ended'); };
-          p.start();
-        } catch (e) { end('start'); return; }
+        var fin = false;
+        fresh('Freigabe');
+        function end(r) {
+          if (fin) return;
+          fin = true;
+          clearTimeout(keep);
+          note('Freigabe: ' + r);
+          if (r === 'ok') {
+            // Übernimmt niemand (Fenster zugewischt), nicht ewig zuhören.
+            keep = setTimeout(function () {
+              if (primed) { primed = false; want = false; cut('stop'); }
+            }, 3000);
+          } else { primed = false; want = false; cut('abort'); }
+          done(r);
+        }
+        cb = function () { if (live) end('ok'); };
+        onErr = function (e) { end(e); };
+        onFin = function () { primed = false; end('ended'); };
+        primed = true;
         // Zeit für beide Abfragen von Safari; danach gilt es als blockiert.
-        setTimeout(function () { end(ok ? 'ok' : 'timeout'); }, 25000);
+        keep = setTimeout(function () { end('timeout'); }, 25000);
+        try { begin(); } catch (e) { end('start'); }
+      }
+      // Alles auf Anfang für ein neues Zuhören.
+      function fresh(why) {
+        want = false; primed = false;
+        clearTimeout(keep);
+        if (rec) { rec.onend = null; rec.onerror = null; if (rec.ccOpen) cut('abort'); }
+        finals = ''; interim = ''; want = true; live = false;
+        restarts = 0; lastSent = null;
+        // Protokoll der letzten Durchgänge behalten (Fehlersuche auf
+        // dem iPhone: was passierte beim Mal davor?).
+        if (log.length) { older.push(log.join('\n')); if (older.length > 3) older.shift(); }
+        log = []; log.t0 = Date.now(); note(why);
       }
       window.ccSpeech = {
         lang: 'de-DE', // setzt die App
@@ -832,14 +866,17 @@
         },
         start: function (onText, onError, onEnd) {
           if (!Rec) return false;
-          want = false;
-          try { if (rec) { rec.onend = null; rec.onerror = null; rec.abort(); } } catch (e) {}
-          finals = ''; interim = ''; want = true; cb = onText; live = false;
-          onErr = onError; onFin = onEnd; restarts = 0; lastSent = null;
-          // Protokoll der letzten Durchgänge behalten (Fehlersuche auf
-          // dem iPhone: was passierte beim Mal davor?).
-          if (log.length) { older.push(log.join('\n')); if (older.length > 3) older.shift(); }
-          log = []; log.t0 = Date.now(); note('start');
+          if (primed && want && live) {
+            // Direkt nach der Freigabe: dasselbe Zuhören geht weiter.
+            primed = false;
+            clearTimeout(keep);
+            note('übernommen');
+            cb = onText; onErr = onError; onFin = onEnd; lastSent = null;
+            setTimeout(function () { if (cb === onText) cb(text()); }, 0);
+            return true;
+          }
+          fresh('start');
+          cb = onText; onErr = onError; onFin = onEnd;
           // Safari gibt das Mikro nach dem Ende eines Durchgangs nicht immer
           // sofort frei: kurz Luft lassen, bevor die neue Instanz startet.
           var gap = Date.now() - endedAt;
@@ -854,6 +891,8 @@
           try { begin(); } catch (e) { want = false; return false; }
           return true;
         },
+        // Kann das Zuhören von eben taub gewesen sein (siehe cutAt)?
+        deaf: function () { return wasCut && !healthy; },
         log: function () {
           var all = older.concat([log.join('\n')]);
           return all.join('\n— nächster Durchgang —\n');
@@ -861,7 +900,7 @@
         stop: function () {
           want = false;
           note('stop');
-          try { if (rec) rec.stop(); } catch (e) {}
+          cut('stop');
           return text();
         },
         // Wie stop(), wartet aber auf das Endergebnis: Safari liefert den
@@ -873,7 +912,7 @@
             if (!rec) { resolve(text()); return; }
             waiters.push(resolve);
             setTimeout(flush, 1500);
-            try { rec.stop(); } catch (e) { flush(); }
+            if (rec.ccOpen) cut('stop'); else flush();
           });
         }
       };
@@ -1000,7 +1039,7 @@
           e.target !== a) e.preventDefault();
     }, true);
   </script>
-  <script src="flutter_bootstrap.js?v=b7da2c08-20261230005712" async></script>
+  <script src="flutter_bootstrap.js?v=be10af94-20261230045003" async></script>
   <script>
     // iOS Safari scrollt beim Fokus eines Felds manchmal die ganze Seite
     // nach oben. Flutter hebt die Eingabe selbst über die Tastatur, also
